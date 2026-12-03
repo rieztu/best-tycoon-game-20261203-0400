@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<!-- Mogul Bay — Build a Business Empire. Offline static game, no network. -->
+<!-- Mouse: click Run / Buy / Upgrade / Manager, or the Work button. -->
+<!-- Keys: 1-8 run a cycle, Shift+1-8 buy, Space hustle, P pause, M mute, H help. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mogul Bay — Build a Business Empire</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0d1017; color: #e8e4d8;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh; padding: 14px;
+  }
+  header { max-width: 1180px; margin: 0 auto 10px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 26px; letter-spacing: 2px; color: #ffd166; }
+  h1 span { color: #e8e4d8; font-weight: 400; font-size: 14px; letter-spacing: 1px; }
+  #hud { display: flex; gap: 8px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto 10px; }
+  .stat {
+    background: #171b25; border: 1px solid #2a2f3c; border-radius: 8px;
+    padding: 8px 12px; font-size: 14px; min-width: 150px;
+  }
+  .stat .lbl { display: block; font-size: 11px; color: #8a8fa0; text-transform: uppercase; letter-spacing: 1px; }
+  .stat .val { font-size: 19px; font-weight: 800; color: #ffd166; }
+  #stat-cash .val { color: #7ee787; }
+  #layout { display: grid; grid-template-columns: 1fr 340px; gap: 14px; max-width: 1180px; margin: 0 auto; align-items: start; }
+  @media (max-width: 900px) { #layout { grid-template-columns: 1fr; } }
+  h2 { font-size: 15px; letter-spacing: 2px; color: #ffd166; margin: 4px 0 8px; text-transform: uppercase; }
+  #biz-list { display: flex; flex-direction: column; gap: 10px; }
+  .biz {
+    background: #171b25; border: 1px solid #2a2f3c; border-radius: 10px; padding: 10px 12px;
+  }
+  .biz.owned { border-color: #4a5a3a; }
+  .biz.managed { border-color: #ffd166; }
+  .biz-head { display: flex; align-items: center; gap: 10px; }
+  .biz-icon { font-size: 28px; }
+  .biz-titles { flex: 1; }
+  .biz-name { font-weight: 800; font-size: 16px; }
+  .biz-blurb { font-size: 12px; color: #8a8fa0; }
+  .biz-owned { font-size: 20px; font-weight: 800; color: #ffd166; }
+  .biz-mid { display: flex; gap: 14px; font-size: 13px; color: #c9c4b4; margin: 6px 0; flex-wrap: wrap; }
+  .progress { height: 12px; background: #0d1017; border: 1px solid #2a2f3c; border-radius: 6px; overflow: hidden; }
+  .progress .fill { height: 100%; width: 0%; background: #3a4358; transition: width .1s linear; }
+  .progress .fill.running { background: linear-gradient(90deg, #e8a33d, #ffd166); }
+  .biz-btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  button {
+    background: #2b3242; color: #e8e4d8; border: 1px solid #4a5468; border-radius: 6px;
+    padding: 7px 12px; font-size: 13px; cursor: pointer; font-weight: 600;
+  }
+  button:hover:not(:disabled) { background: #3a4358; border-color: #ffd166; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.run { background: #3d5a2e; border-color: #5a7a44; }
+  button.run:hover:not(:disabled) { background: #4a6e38; }
+  button.buy { background: #5a4517; border-color: #8a6a2a; }
+  button.buy:hover:not(:disabled) { background: #6e5620; }
+  #work-wrap { position: relative; text-align: center; margin-bottom: 10px; }
+  #work-btn {
+    font-size: 18px; padding: 14px 26px; border-radius: 10px; width: 100%;
+    background: linear-gradient(180deg, #e8a33d, #c77f1a); color: #1a1408; border: none;
+  }
+  #work-btn:hover { filter: brightness(1.1); }
+  #work-btn.pop { animation: pop .18s ease; }
+  @keyframes pop { 50% { transform: scale(1.04); } }
+  #work-pay { font-size: 12px; color: #8a8fa0; margin-top: 4px; }
+  #combo { font-size: 14px; font-weight: 800; color: #ff7a6a; margin-top: 4px; min-height: 18px; }
+  .float {
+    position: absolute; top: -6px; color: #7ee787; font-weight: 800; font-size: 16px;
+    animation: rise .9s ease-out forwards; pointer-events: none; text-shadow: 0 1px 3px #000;
+  }
+  @keyframes rise { to { transform: translateY(-34px); opacity: 0; } }
+  #goal-bar { height: 14px; background: #0d1017; border: 1px solid #2a2f3c; border-radius: 7px; overflow: hidden; margin: 4px 0 2px; }
+  #goal-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd166, #ff7a6a); transition: width .3s; }
+  #goal-text { font-size: 12px; color: #8a8fa0; }
+  .panel { background: #171b25; border: 1px solid #2a2f3c; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  #events { font-size: 13px; color: #ffd98a; line-height: 1.5; }
+  #chart { width: 100%; height: 120px; border-radius: 6px; display: block; }
+  .upg { display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #232833; }
+  .upg:last-child { border-bottom: none; }
+  .upg.owned { opacity: 0.6; }
+  .upg-icon { font-size: 20px; }
+  .upg-body { flex: 1; }
+  .upg-name { font-weight: 700; font-size: 13px; }
+  .upg-desc { font-size: 12px; color: #8a8fa0; }
+  .ach { display: flex; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid #232833; opacity: 0.55; }
+  .ach:last-child { border-bottom: none; }
+  .ach.got { opacity: 1; }
+  .ach-icon { font-size: 18px; }
+  .ach-name { font-weight: 700; font-size: 13px; }
+  .ach-desc { font-size: 12px; color: #8a8fa0; }
+  #feed { font-size: 12px; color: #b9c4a4; line-height: 1.55; min-height: 120px; }
+  .feed-line { padding: 2px 0; border-bottom: 1px solid #1e222c; }
+  #controls { display: flex; gap: 6px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto 10px; }
+  #paused-banner {
+    max-width: 1180px; margin: 0 auto 10px; text-align: center; font-weight: 800;
+    color: #ffd166; background: #2a2113; border: 1px solid #8a6a2a; border-radius: 8px; padding: 6px;
+  }
+  #help { max-width: 1180px; margin: 10px auto 0; font-size: 12px; color: #8a8fa0; text-align: center; line-height: 1.6; }
+  .hidden { display: none !important; }
+  #overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(8, 10, 16, 0.86); z-index: 20; padding: 16px;
+  }
+  .panel-big {
+    background: #171a22; border: 2px solid #ffd166; border-radius: 12px;
+    padding: 28px 34px; max-width: 640px; text-align: center; line-height: 1.65;
+  }
+  .panel-big h2 { color: #ffd166; font-size: 30px; letter-spacing: 3px; margin-bottom: 8px; }
+  .panel-big p { font-size: 14px; color: #d5d0c2; }
+  .panel-big button {
+    margin-top: 18px; background: #ffd166; color: #1a1408; border: none;
+    font-size: 16px; padding: 12px 28px; border-radius: 8px;
+  }
+  .panel-big button:hover { background: #ffcb7a; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🏙️ MOGUL BAY <span>— Build a Business Empire</span></h1>
+  </header>
+  <div id="hud"></div>
+  <div id="controls">
+    <button id="pause-btn">⏸ Pause (P)</button>
+    <button id="speed-btn">⏩ 1× speed</button>
+    <button id="mute-btn">🔊 Sound (M)</button>
+    <button id="help-btn">❓ How to play (H)</button>
+    <button id="new-btn">🔄 New game</button>
+  </div>
+  <div id="paused-banner" class="hidden">⏸ PAUSED — press P to resume</div>
+  <div id="layout">
+    <main>
+      <h2>Your businesses</h2>
+      <div id="biz-list"></div>
+    </main>
+    <aside>
+      <div id="work-wrap">
+        <button id="work-btn">💼 Hustle (Space)</button>
+        <div id="work-pay">pays $1 × combo</div>
+        <div id="combo" class="hidden"></div>
+      </div>
+      <div class="panel">
+        <h2>🎯 Billionaire goal</h2>
+        <div id="goal-bar"><div id="goal-fill"></div></div>
+        <div id="goal-text">0% to $1B</div>
+      </div>
+      <div class="panel"><div id="events">📰 Market calm. Something always happens soon…</div></div>
+      <div class="panel">
+        <h2>📈 Empire curve</h2>
+        <canvas id="chart" width="316" height="120"></canvas>
+      </div>
+      <div class="panel">
+        <h2>⬆️ Empire upgrades</h2>
+        <div id="upg-list"></div>
+      </div>
+      <div class="panel">
+        <h2>🏆 Achievements</h2>
+        <div id="ach-list"></div>
+      </div>
+      <div class="panel">
+        <h2>📰 News feed</h2>
+        <div id="feed"></div>
+      </div>
+    </aside>
+  </div>
+  <div id="help">
+    Keys: 1–8 run a cycle · Shift+1–8 buy a business · Space hustle · P pause · M mute · H help<br>
+    Buy businesses, run their cycles, upgrade them, hire managers to automate — and ride the market to $1,000,000,000.
+  </div>
+  <div id="overlay">
+    <div class="panel-big">
+      <h2 id="overlay-title">🏙️ MOGUL BAY</h2>
+      <p id="overlay-body">Loading…</p>
+      <button id="overlay-btn">▶ Start building</button>
+      <button id="win-btn" class="hidden">▶ Keep building the empire</button>
+    </div>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
